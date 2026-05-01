@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowDay — 플로우 캘린더</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-bg" aria-hidden="true"></div>
+
+  <div class="shell">
+    <!-- Desktop: left icon sidebar -->
+    <nav class="sidebar" aria-label="주요 메뉴">
+      <button type="button" class="nav-icon" id="nav-calendar" aria-label="캘린더">
+        <span aria-hidden="true">📅</span>
+      </button>
+      <button type="button" class="nav-icon" id="nav-add" aria-label="추가" aria-expanded="false">
+        <span aria-hidden="true">＋</span>
+      </button>
+      <button type="button" class="nav-icon" id="nav-more" aria-label="더보기" aria-expanded="false">
+        <span aria-hidden="true">⋯</span>
+      </button>
+    </nav>
+
+    <div class="content">
+      <header class="header">
+        <div class="header-brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <h1 class="title">FlowDay</h1>
+        </div>
+        <p class="subtitle">하루를 설계하세요. 일정은 FlowDay처럼.</p>
+
+        <div class="month-nav" role="group" aria-label="월 이동">
+          <button type="button" class="btn-circle btn-ghost" id="btn-prev-month" aria-label="이전 달">
+            <span aria-hidden="true">‹</span>
+          </button>
+          <h2 class="month-label" id="month-label">2026년 5월</h2>
+          <button type="button" class="btn-circle btn-ghost" id="btn-next-month" aria-label="다음 달">
+            <span aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="btn-circle btn-ghost btn-today" id="btn-today" aria-label="오늘로 이동">오늘</button>
+        </div>
+      </header>
+
+      <main class="main">
+    <section class="card input-card" id="input-panel" hidden aria-labelledby="input-heading">
+      <h2 id="input-heading" class="sr-only">일정 입력</h2>
+      <label class="field-label" for="schedule-input">일정 입력</label>
+      <div class="input-row">
+        <input
+          type="text"
+          id="schedule-input"
+          class="input-text"
+          placeholder="예: 내일 오후 3시 회의 · 금요일 점심 약속"
+          autocomplete="off"
+          maxlength="500"
+          aria-describedby="input-hint"
+        />
+        <button type="button" class="btn-fab-mic" id="btn-mic" aria-label="음성으로 입력" title="음성 입력">
+          <span class="mic-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+      <p id="input-hint" class="hint">
+        자연어로 날짜·시간을 적어도 됩니다. 저장 전에 항상 확인 창이 뜹니다.
+      </p>
+      <p class="status-bar" id="status-message" role="status" aria-live="polite"></p>
+      <button type="button" class="btn-primary" id="btn-parse">일정 해석하기</button>
+    </section>
+
+    <section class="card calendar-card" aria-labelledby="cal-heading">
+      <h2 id="cal-heading" class="section-title">캘린더</h2>
+      <div class="weekdays" role="row">
+        <span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span>
+      </div>
+      <div class="calendar-grid" id="calendar-grid" role="grid" aria-label="월간 달력"></div>
+    </section>
+
+    <section class="card list-card" aria-labelledby="list-heading">
+      <h2 id="list-heading" class="section-title">
+        선택한 날의 일정 <span class="selected-date-label" id="selected-date-label"></span>
+      </h2>
+      <ul class="event-list" id="event-list"></ul>
+      <p class="empty-list" id="empty-list-msg">이 날짜에는 등록된 일정이 없습니다.</p>
+    </section>
+      </main>
+
+      <footer class="footer" aria-label="앱 정보">
+        <div class="footer-line">
+          개발: <time datetime="2026-05-01">2026-05-01</time> · nocodedx ·
+          <a class="footer-link" href="mailto:nocodedx.ai@gmail.com">nocodedx.ai@gmail.com</a>
+        </div>
+        <div class="footer-line footer-tech">
+          Tech: HTML · CSS · JavaScript · LocalStorage · Web Speech API
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Mobile: bottom bar -->
+  <nav class="bottom-bar" aria-label="하단 메뉴">
+    <button type="button" class="bottom-item" id="bottom-calendar" aria-label="캘린더">
+      <span class="bottom-ico" aria-hidden="true">📅</span>
+      <span class="bottom-txt">캘린더</span>
+    </button>
+    <button type="button" class="bottom-item bottom-add" id="bottom-add" aria-label="추가" aria-expanded="false">
+      <span class="bottom-ico" aria-hidden="true">＋</span>
+      <span class="bottom-txt">추가</span>
+    </button>
+    <button type="button" class="bottom-item" id="bottom-more" aria-label="더보기" aria-expanded="false">
+      <span class="bottom-ico" aria-hidden="true">⋯</span>
+      <span class="bottom-txt">더보기</span>
+    </button>
+  </nav>
+
+  <!-- 확인 모달 -->
+  <div class="modal-overlay" id="confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal modal-confirm">
+      <div class="modal-blob" aria-hidden="true"></div>
+      <h3 id="confirm-title" class="modal-title">일정 확인</h3>
+      <p class="modal-lead">내용을 확인·수정한 뒤 저장하세요.</p>
+      <div class="modal-fields">
+        <label class="field-label" for="modal-date">날짜</label>
+        <input type="date" id="modal-date" class="input-text" />
+        <label class="field-label" for="modal-time">시간 (선택)</label>
+        <input type="time" id="modal-time" class="input-text" />
+        <label class="field-label" for="modal-title">제목</label>
+        <input type="text" id="modal-title" class="input-text" maxlength="200" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="confirm-cancel">취소</button>
+        <button type="button" class="btn-primary" id="confirm-save">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 하루 전체 일정 (+N 클릭) -->
+  <div class="modal-overlay" id="day-detail-modal" hidden role="dialog" aria-modal="true" aria-labelledby="day-detail-title">
+    <div class="modal modal-detail">
+      <h3 id="day-detail-title" class="modal-title">일정 목록</h3>
+      <ul class="detail-event-list" id="day-detail-list"></ul>
+      <button type="button" class="btn-secondary btn-block" id="day-detail-close">닫기</button>
+    </div>
+  </div>
+
+  <!-- Google 가져오기 안내 -->
+  <div
+    class="modal-overlay"
+    id="export-guide-modal"
+    hidden
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="export-guide-title"
+  >
+    <div class="modal modal-detail">
+      <h3 id="export-guide-title" class="modal-title">Google 캘린더로 가져오기</h3>
+      <p class="modal-lead">
+        방금 내려받은 <strong>.ics</strong> 파일을 Google Calendar에 추가하는 방법이에요.
+      </p>
+      <ol class="guide-steps">
+        <li>Google Calendar 웹을 열기</li>
+        <li>설정(톱니바퀴) → <strong>설정</strong></li>
+        <li><strong>가져오기 및 내보내기</strong> 메뉴</li>
+        <li><strong>가져오기</strong>에서 .ics 파일 선택 → 추가</li>
+      </ol>
+      <button type="button" class="btn-secondary btn-block" id="export-guide-close">확인</button>
+    </div>
+  </div>
+
+  <!-- 더보기 바텀시트 -->
+  <div class="modal-overlay" id="more-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="more-title">
+    <div class="modal modal-detail sheet">
+      <div class="sheet-header">
+        <h3 id="more-title" class="modal-title">더보기</h3>
+        <button type="button" class="btn-secondary sheet-close" id="more-close">닫기</button>
+      </div>
+
+      <div class="sheet-section">
+        <div class="section-title">테마</div>
+        <div class="theme-row" role="group" aria-label="포인트 컬러 선택">
+          <button type="button" class="theme-dot" data-theme="coral" aria-label="코랄"></button>
+          <button type="button" class="theme-dot" data-theme="butter" aria-label="버터 옐로"></button>
+          <button type="button" class="theme-dot" data-theme="lilac" aria-label="라일락"></button>
+          <button type="button" class="theme-dot" data-theme="aqua" aria-label="아쿠아"></button>
+        </div>
+      </div>
+
+      <div class="sheet-section">
+        <div class="section-title">내보내기</div>
+        <button type="button" class="btn-secondary btn-block" id="btn-export-ics">Google로 내보내기(ICS)</button>
+        <p class="hint">현재 보고 있는 월의 일정이 .ics 파일로 내려받아집니다.</p>
+      </div>
+
+      <div class="sheet-section">
+        <div class="section-title">가져오기</div>
+        <input type="file" id="ics-import" class="file-input" accept=".ics,text/calendar" />
+        <p class="hint">.ics 파일을 선택하면 FlowDay 일정에 추가됩니다(append).</p>
+      </div>
+
+      <div class="sheet-section">
+        <div class="section-title">도움말</div>
+        <ul class="help-list">
+          <li>음성 입력은 Chrome/Edge에서, HTTPS 또는 localhost 환경을 권장해요.</li>
+          <li>예시: “내일 오후 3시 회의”, “금요일 점심 약속”, “5월 10일 14:00 병원”</li>
+          <li>단축키: Enter(해석), Esc(모달 닫기)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
